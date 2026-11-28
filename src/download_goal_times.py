@@ -121,8 +121,24 @@ def download(leagues, years, limit, pause):
 
 
 def season_of(kickoff_utc):
-    """European season start year: July onwards = new season."""
-    return kickoff_utc.year if kickoff_utc.month >= 7 else kickoff_utc.year - 1
+    """European season start year: August onwards = new season.
+    (July cut-off put the June/July 2020 Covid restart games in the wrong season.)"""
+    return kickoff_utc.year if kickoff_utc.month >= 8 else kickoff_utc.year - 1
+
+
+def _fix_dupes(secs, score, gap=15):
+    """ESPN sometimes logs the same goal twice a second or two apart. Only
+    merge near-identical times when a team has MORE goals logged than it
+    scored - stoppage-time goals all share clock 2700/5400, so two genuine
+    90+' goals look identical."""
+    secs = sorted(secs)
+    if len(secs) <= score:
+        return secs
+    out = []
+    for x in secs:
+        if not out or x - out[-1] > gap:
+            out.append(x)
+    return out
 
 
 def parse_event(e, league):
@@ -149,14 +165,14 @@ def parse_event(e, league):
     return {
         "espn_id": int(e["id"]),
         "league": league,
-        "season": season_label(season_of(kickoff)),
+        "season": season_label(int(e.get("season", {}).get("year") or season_of(kickoff))),
         "kickoff_utc": kickoff.strftime("%Y-%m-%d %H:%M"),
         "home_team": home["team"]["displayName"],
         "away_team": away["team"]["displayName"],
         "home_goals": int(home["score"]),
         "away_goals": int(away["score"]),
-        "goal_secs_home": sorted(goals["h"]),
-        "goal_secs_away": sorted(goals["a"]),
+        "goal_secs_home": _fix_dupes(goals["h"], int(home["score"])),
+        "goal_secs_away": _fix_dupes(goals["a"], int(away["score"])),
         "own_goals": own_goals,
         "aet": int(comp["status"].get("period", 2) > 2),
     }

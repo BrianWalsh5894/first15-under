@@ -1,0 +1,35 @@
+12609 score-checked matches, seasons 2017/18 to 2023/24 (test seasons 2024/25, 2025/26 held back)
+======================================================================
+TEST 1 - Does it carry over to next season? (same team, same league)
+======================================================================
+506 team-season pairs
+
+measure                             r   95% range
+goals per match (benchmark)     0.540   +0.466 to +0.606
+early-goal rate                 0.175   +0.089 to +0.262
+early EXCESS  <- the one       -0.002   -0.092 to +0.087
+
+Spread of team-season early excess: 0.072
+Spread expected from pure luck:     0.075
+(if these are about equal, team differences are mostly luck)
+
+======================================================================
+TEST 2 - Does it predict unseen matches? (validation season)
+======================================================================
+train 9948 matches, validation 1713 matches (goal before 15:00 in 32.0% of validation matches)
+
+model                           log loss    Brier
+base rate only                    0.6272   0.2177
+A  league + goals per match       0.6247   0.2167
+B  A + early excess               0.6252   0.2168
+
+B better than A by -0.0004 log loss (95% range -0.0010 to +0.0001)
+  range includes 0 -> no reliable improvement
+Early-excess coefficients in B: home -0.26, away +0.17
+
+The matches B rates LEAST likely to have an early goal (our betting pool):
+            matches  model_B  model_A  actual
+1 (lowest)      172     25.8     26.0    27.9
+2               171     27.2     27.3    28.7
+3               171     28.2     28.4    30.4
+  Edge needs 'actual' to sit clearly below 'model_A' in the lowest bands.
