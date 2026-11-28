@@ -1,0 +1,12 @@
+data/raw/*
+data/clean/*
+!data/raw/.gitkeep
+!data/clean/.gitkeep
+data/live/*
+models/*.joblib
+*.db
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+scratch/
