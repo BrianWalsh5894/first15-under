@@ -16,8 +16,9 @@ Modes (run from inside src/):
     python rate_fixtures.py --days 3
         Fit on every finished match, fetch upcoming fixtures from ESPN,
         print them from LOWEST chance of an early goal, save
-        reports/ratings_<date>.csv and add them to the paper-trading log
-        data/live/paper_log.csv (scored later by track_paper.py).
+        reports/ratings_<date>.csv, add them to the paper-trading log
+        data/live/paper_log.csv and rebuild reports/first15_tracker.xlsx.
+        After the games, check_results.py scores them.
 
 Before rating, update the goal data so recent form is current:
     python download_goal_times.py --seasons 2026
@@ -35,6 +36,8 @@ from sklearn.linear_model import LogisticRegression
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config"))
 import config  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tracker_xlsx import write_workbook  # noqa: E402
 
 GT_CSV = os.path.join("..", "data", "clean", "goal_times.csv")
 LOG_CSV = os.path.join("..", "data", "live", "paper_log.csv")
@@ -174,13 +177,15 @@ def rate(days):
     os.makedirs(REPORT_DIR, exist_ok=True)
     out = os.path.join(REPORT_DIR, f"ratings_{now[:10]}.csv")
     fx.drop(columns=[c for c in fx.columns if c.startswith("lg_")]).to_csv(out, index=False)
-    log = fx[["espn_id", "league", "kickoff_utc", "home_team", "away_team", "p_early_goal"]].assign(rated_at_utc=now)
+    log = fx[["espn_id", "league", "kickoff_utc", "home_team", "away_team", "gpm_h", "gpm_a",
+              "p_early_goal"]].round({"gpm_h": 2, "gpm_a": 2}).assign(rated_at_utc=now)
     os.makedirs(os.path.dirname(LOG_CSV), exist_ok=True)
     if os.path.exists(LOG_CSV):
         old = pd.read_csv(LOG_CSV)
         log = pd.concat([old, log[~log["espn_id"].isin(old["espn_id"])]])   # first rating of a game counts
     log.to_csv(LOG_CSV, index=False)
     print(f"\nSaved {out}; paper log now holds {len(log)} rated games ({LOG_CSV})")
+    write_workbook(log, pd.read_csv(GT_CSV))
 
 
 def main():
